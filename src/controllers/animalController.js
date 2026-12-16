@@ -14,6 +14,7 @@ export class AnimalController {
         weight_kg: true,
         color: true,
         photo: true,
+        owner: { select: { first_name: true, name: true } },
       },
     });
 
@@ -27,6 +28,7 @@ export class AnimalController {
     const animal = await prisma.animal.findUnique({
       where: { animal_id: id },
       include: {
+        owner: { select: { first_name: true, name: true } },
         visits: {
           include: {
             treatments: true,

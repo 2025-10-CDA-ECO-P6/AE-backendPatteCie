@@ -26,7 +26,7 @@ export class TreatmentController {
         const treatment = await prisma.treatment.findUnique({
             where: { treatment_id: id },
             include: {
-                visits: true,
+                visit: true,
             },
         });
 
@@ -44,11 +44,19 @@ export class TreatmentController {
             date_end,
             reason,
             comments,
+            visit_id,
         } = req.body;
 
-        if (!name || !date_start || !date_end || !reason || !comments) {
+        if (!name || !date_start || !date_end || !reason || !comments || !visit_id) {
             throw new BadRequestError("Champs obligatoires manquants");
         }
+
+        // Un traitement appartient à une visite : on vérifie qu'elle existe
+        const visitId = Number(visit_id);
+        const visit = await prisma.visit.findUnique({
+            where: { visit_id: visitId },
+        });
+        if (!visit) throw new BadRequestError("Visite introuvable");
 
         const treatment = await prisma.treatment.create({
             data: {
@@ -57,6 +65,7 @@ export class TreatmentController {
                 date_end: new Date(date_end),
                 reason,
                 comments,
+                visit_id: visitId,
             },
         });
 
@@ -67,17 +76,23 @@ export class TreatmentController {
         const id = Number(req.params.id);
         if (!id) throw new BadRequestError("ID invalide");
 
-        if (req.body.date_start) {
-            req.body.date_start = new Date(req.body.date_start);
+        // Liste blanche : la visite liée et l'identifiant ne sont pas modifiables ici
+        const CHAMPS_MODIFIABLES = ["name", "date_start", "date_end", "reason", "comments"];
+        const data = {};
+        for (const champ of CHAMPS_MODIFIABLES) {
+            if (req.body[champ] !== undefined) data[champ] = req.body[champ];
         }
 
-        if (req.body.date_end) {
-            req.body.date_end = new Date(req.body.date_end);
+        if (Object.keys(data).length === 0) {
+            throw new BadRequestError("Aucun champ modifiable fourni");
         }
+
+        if (data.date_start) data.date_start = new Date(data.date_start);
+        if (data.date_end) data.date_end = new Date(data.date_end);
 
         const treatment = await prisma.treatment.update({
             where: { treatment_id: id },
-            data: req.body,
+            data,
         });
 
         res.json(treatment);

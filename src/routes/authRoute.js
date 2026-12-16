@@ -16,6 +16,7 @@ const router = Router();
  * /api/auth/register:
  *   post:
  *     summary: Inscription d'un nouvel utilisateur
+ *     description: Crée toujours un compte client. Le champ role n'est pas pris en compte ; seul le personnel peut créer un autre rôle via POST /api/users.
  *     tags: [Auth]
  *     requestBody:
  *       required: true
@@ -41,9 +42,6 @@ const router = Router();
  *               password:
  *                 type: string
  *                 example: secret123
- *               role:
- *                 type: string
- *                 example: user
  *               phone:
  *                 type: string
  *                 example: "0601020304"
@@ -54,7 +52,9 @@ const router = Router();
  *       201:
  *         description: Utilisateur créé avec succès
  *       400:
- *         description: Données invalides
+ *         description: Champs obligatoires manquants
+ *       409:
+ *         description: Un utilisateur avec cet email existe déjà
  */
 router.post("/register", registerUser);
 
@@ -102,6 +102,23 @@ router.post("/login", loginUser);
  */
 router.post("/logout", logoutUser);
 
+/**
+ * @swagger
+ * /api/auth/me:
+ *   get:
+ *     summary: Profil de l'utilisateur connecté
+ *     description: Renvoie les informations de l'utilisateur identifié par le token (sans mot de passe).
+ *     tags: [Auth]
+ *     security:
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         description: Profil de l'utilisateur connecté
+ *       401:
+ *         description: Non authentifié
+ *       404:
+ *         description: Utilisateur introuvable
+ */
 router.get("/me", authMiddleware, getMe);
 
 export default router;

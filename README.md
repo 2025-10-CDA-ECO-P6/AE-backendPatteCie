@@ -106,7 +106,10 @@ Créez un fichier `.env` à la racine du projet avec les variables suivantes :
 DATABASE_URL="postgresql://user:password@host:port/database?sslmode=require"
 JWT_SECRET="le_secret_jwt"
 PORT=4000
+FRONTEND_URL="http://localhost:3000"   # origine du front autorisée par CORS (en production : URL du site déployé)
 ```
+
+Un modèle est fourni dans `.env.example`.
 
 ### Générer le client Prisma
 
@@ -142,7 +145,16 @@ npm start
 
 Le serveur démarre sur `http://localhost:4000` par défaut.
 
+### Tests et jobs
+
+```bash
+npm test                 # Tests (Vitest)
+npm run jobs:rappels     # Affiche les rappels des traitements qui se terminent dans les 7 prochains jours
+```
+
 ## 🔌 Endpoints API
+
+Toutes les routes sauf `/api/auth` exigent un token (cookie `token` ou header `Authorization`). Le **personnel** désigne les rôles `veterinaire` et `assistant` ; le rôle `client` n'a pas accès aux données de la clinique, sauf à son propre compte et à ses propres animaux (`/api/animals/my`).
 
 ### Authentification (`/api/auth`)
 
@@ -151,47 +163,49 @@ Le serveur démarre sur `http://localhost:4000` par défaut.
 | POST | `/register` | Inscription d'un nouvel utilisateur | Non |
 | POST | `/login` | Connexion utilisateur | Non |
 | POST | `/logout` | Déconnexion utilisateur | Non |
+| GET | `/me` | Profil de l'utilisateur connecté | Connecté |
 
 ### Utilisateurs (`/api/users`)
 
 | Méthode | Endpoint | Description | Auth requise |
 |---------|----------|-------------|--------------|
-| GET | `/` | Liste tous les utilisateurs | Non |
-| GET | `/:id` | Récupère un utilisateur par ID | Non |
-| POST | `/` | Crée un nouvel utilisateur | Non |
-| PUT | `/:id` | Met à jour un utilisateur | Non |
-| DELETE | `/:id` | Supprime un utilisateur | Non |
+| GET | `/` | Liste tous les utilisateurs | Personnel |
+| GET | `/:id` | Récupère un utilisateur par ID | Personnel |
+| POST | `/` | Crée un nouvel utilisateur (avec le rôle souhaité) | Personnel |
+| PUT | `/:id` | Met à jour un utilisateur | Soi-même ou personnel |
+| PATCH | `/:id` | Modifie partiellement un utilisateur (name, first_name, email, phone, address, password) | Soi-même ou personnel |
+| DELETE | `/:id` | Supprime un utilisateur | Personnel |
 
 ### Animaux (`/api/animals`)
 
 | Méthode | Endpoint | Description | Auth requise |
 |---------|----------|-------------|--------------|
-| GET | `/` | Liste tous les animaux | Non |
-| GET | `/my` | Animaux de l'utilisateur connecté | Oui |
-| GET | `/:id` | Récupère un animal par ID | Non |
-| POST | `/` | Crée un nouvel animal | Oui |
-| PUT | `/:id` | Met à jour un animal | Oui |
-| DELETE | `/:id` | Supprime un animal | Oui |
+| GET | `/` | Liste tous les animaux | Personnel |
+| GET | `/my` | Animaux de l'utilisateur connecté | Connecté |
+| GET | `/:id` | Récupère un animal par ID | Personnel |
+| POST | `/` | Crée un nouvel animal | Personnel |
+| PUT | `/:id` | Met à jour un animal | Personnel |
+| DELETE | `/:id` | Supprime un animal | Personnel |
 
 ### Visites (`/api/visits`)
 
 | Méthode | Endpoint | Description | Auth requise |
 |---------|----------|-------------|--------------|
-| GET | `/` | Liste toutes les visites | Non |
-| GET | `/:id` | Récupère une visite par ID | Non |
-| POST | `/` | Crée une nouvelle visite | Non |
-| PUT | `/:id` | Met à jour une visite | Non |
-| DELETE | `/:id` | Supprime une visite | Non |
+| GET | `/` | Liste toutes les visites | Personnel |
+| GET | `/:id` | Récupère une visite par ID | Personnel |
+| POST | `/` | Crée une nouvelle visite (rattachée à un animal) | Personnel |
+| PUT | `/:id` | Met à jour une visite | Personnel |
+| DELETE | `/:id` | Supprime une visite (et ses traitements/vaccins) | Personnel |
 
 ### Traitements (`/api/treatments`)
 
 | Méthode | Endpoint | Description | Auth requise |
 |---------|----------|-------------|--------------|
-| GET | `/` | Liste tous les traitements | Non |
-| GET | `/:id` | Récupère un traitement par ID | Non |
-| POST | `/` | Crée un nouveau traitement | Non |
-| PUT | `/:id` | Met à jour un traitement | Non |
-| DELETE | `/:id` | Supprime un traitement | Non |
+| GET | `/` | Liste tous les traitements | Personnel |
+| GET | `/:id` | Récupère un traitement par ID (avec sa visite) | Personnel |
+| POST | `/` | Crée un traitement rattaché à une visite (`visit_id`) | Personnel |
+| PUT | `/:id` | Met à jour un traitement | Personnel |
+| DELETE | `/:id` | Supprime un traitement | Personnel |
 
 
 ## Documentation des routes de l'api :
@@ -223,7 +237,7 @@ Content-Type: application/json
     "name": "Dupont",
     "first_name": "Jean",
     "email": "user@example.com",
-    "role": "veterinarian"
+    "role": "veterinaire"
   },
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 }
@@ -260,18 +274,28 @@ backendPatteCie/
 │   │   ├── coreController.js
 │   │   ├── errorMiddleware.js
 │   │   └── httpErrors.js
+│   ├── jobs/              # Tâches planifiées
+│   │   └── treatmentReminders.js
 │   ├── middleware/        # Middlewares
-│   │   └── authMiddleware.js
+│   │   ├── authMiddleware.js
+│   │   └── roleMiddleware.js
 │   ├── routes/            # Définition des routes
 │   │   ├── animalRoute.js
 │   │   ├── authRoute.js
 │   │   ├── treatmentRoute.js
 │   │   ├── userRoute.js
 │   │   └── visitRoute.js
+│   ├── repositories/      # Accès aux données (Prisma)
+│   │   └── userRepository.js
+│   ├── services/          # Logique métier
+│   │   └── userService.js
 │   ├── app.js             # Configuration Express
 │   ├── prisma.js          # Client Prisma
 │   └── server.js          # Point d'entrée
-├── .env                   # Variables d'environnement
+├── tests/                 # Tests Vitest
+├── swagger.js             # Configuration de la documentation Swagger
+├── .env                   # Variables d'environnement (non versionnée)
+├── .env.example           # Modèle des variables d'environnement
 ├── .gitignore
 ├── package.json
 └── README.md
@@ -279,15 +303,14 @@ backendPatteCie/
 
 ## 📐 Structure des commits
 
-Convention de nommage des commits :
-```
-USXX: Description de la modification
-```
+Convention : [Conventional Commits](https://www.conventionalcommits.org/) en anglais, au format `type(scope): description`.
+
+Types courants : `feat`, `fix`, `refactor`, `chore`, `docs`, `test`.
 
 Exemples :
-- `US16: UPDATE script SQL`
-- `US25: Fix names for tables`
-- `US28: Init`
+- `feat(api): enforce roles on users, animals, visits and treatments`
+- `fix(seed): remove join tables missing from prisma schema`
+- `chore(deps): remove unused pg, neon and ws dependencies`
 
 ## 📚 Documentation
 
@@ -327,11 +350,12 @@ POST /api/auth/register
   "first_name": "Jean",
   "email": "jean.dupont@example.com",
   "password": "MotDePasse123!",
-  "role": "owner",
   "phone": "0612345678",
   "address": "123 Rue de la Paix, 75000 Paris"
 }
 ```
+
+L'inscription publique crée toujours un compte `client` : le champ `role` n'est pas pris en compte. Seul le personnel peut créer un autre rôle via `POST /api/users`.
 
 **Création d'un animal :**
 ```javascript
@@ -359,9 +383,21 @@ POST /api/visits
   "reason": "Vaccination annuelle",
   "comments": "Animal en bonne santé",
   "diagnosis": "RAS",
-  "treatment_id": 1,
-  "owner_id": 1,
-  "veterinarian_id": 2
+  "animal_id": 1
+}
+```
+
+Les traitements se créent ensuite séparément, rattachés à la visite :
+
+```javascript
+POST /api/treatments
+{
+  "name": "Antibiotiques",
+  "date_start": "2025-01-25",
+  "date_end": "2025-02-01",
+  "reason": "Infection cutanée",
+  "comments": "Un comprimé par jour",
+  "visit_id": 1
 }
 ```
 
@@ -382,10 +418,11 @@ POST /api/visits
 Les réponses d'erreur suivent ce format :
 ```javascript
 {
-  "message": "Description de l'erreur",
-  "error": "Type d'erreur (optionnel)"
+  "error": "Description de l'erreur"
 }
 ```
+
+Les réponses de réussite de l'authentification (`/api/auth`) utilisent en plus un champ `message`.
 
 ### Changelog
 

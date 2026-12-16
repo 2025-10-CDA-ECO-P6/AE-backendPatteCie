@@ -21,7 +21,7 @@ export const registerUser = async (req, res) => {
     // Seul le personnel peut créer un autre rôle (POST /api/users).
     if (!name || !first_name || !email || !password) {
       return res.status(400).json({
-        message: "Champs obligatoires manquants",
+        error: "Champs obligatoires manquants",
       });
     }
 
@@ -32,7 +32,7 @@ export const registerUser = async (req, res) => {
 
     if (existingUser) {
       return res.status(409).json({
-        message: "Un utilisateur avec cet email existe déjà",
+        error: "Un utilisateur avec cet email existe déjà",
       });
     }
 
@@ -64,14 +64,14 @@ export const registerUser = async (req, res) => {
     // Conflit unique Prisma
     if (error.code === "P2002") {
       return res.status(409).json({
-        message: "Un utilisateur avec cet email existe déjà",
+        error: "Un utilisateur avec cet email existe déjà",
       });
     }
 
     console.error(error);
 
     return res.status(500).json({
-      message: "Erreur serveur",
+      error: "Erreur serveur",
     });
   }
 };
@@ -81,7 +81,7 @@ export const loginUser = async (req, res) => {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ message: "Email et mot de passe requis" });
+      return res.status(400).json({ error: "Email et mot de passe requis" });
     }
 
     const user = await prisma.user.findUnique({
@@ -89,14 +89,14 @@ export const loginUser = async (req, res) => {
     });
 
     if (!user) {
-      return res.status(401).json({ message: "Identifiants invalides" });
+      return res.status(401).json({ error: "Identifiants invalides" });
     }
 
     // Vérifier le mot de passe
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
-      return res.status(401).json({ message: "Identifiants invalides" });
+      return res.status(401).json({ error: "Identifiants invalides" });
     }
 
     // Générer le token JWT
@@ -130,7 +130,7 @@ export const loginUser = async (req, res) => {
 
   } catch (err) {
     console.error("Error in loginUser:", err);
-    return res.status(500).json({ message: "Erreur serveur interne" });
+    return res.status(500).json({ error: "Erreur serveur interne" });
   }
 };
 
@@ -161,12 +161,12 @@ export const getMe = async (req, res) => {
     });
 
     if (!user) {
-      return res.status(404).json({ message: "Utilisateur introuvable" });
+      return res.status(404).json({ error: "Utilisateur introuvable" });
     }
 
     res.status(200).json({ user });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "Erreur serveur" });
+    res.status(500).json({ error: "Erreur serveur" });
   }
 };

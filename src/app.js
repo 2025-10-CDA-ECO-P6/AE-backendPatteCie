@@ -9,8 +9,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "../swagger.js";
-import { configDotenv } from 'dotenv';
-
+import { errorMiddleware } from "./core/errorMiddleware.js";
 
 const app = express();
 
@@ -18,7 +17,7 @@ app.use(cookieParser());
 
 app.use(cors({
   origin: process.env.FRONTEND_URL,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true,
 }));
@@ -32,5 +31,8 @@ app.use("/api/users", userRoute);
 app.use("/api/animals", animalRoute);
 app.use("/api/visits", visitRoute);
 app.use("/api/treatments", treatmentRoute);
+
+// Gestionnaire d'erreurs : doit rester après les routes
+app.use(errorMiddleware);
 
 export default app;
