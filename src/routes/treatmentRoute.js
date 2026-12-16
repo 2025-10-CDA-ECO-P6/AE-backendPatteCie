@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { TreatmentController } from "../controllers/treatmentController.js";
+import { authMiddleware } from "../middleware/authMiddleware.js";
+import { requireStaff } from "../middleware/roleMiddleware.js";
 
 const router = Router();
 
@@ -20,7 +22,7 @@ const router = Router();
  *       200:
  *         description: Liste de tous les traitements
  */
-router.get("/", TreatmentController.getAllTreatments);
+router.get("/", authMiddleware, requireStaff, TreatmentController.getAllTreatments);
 
 /**
  * @swagger
@@ -40,7 +42,7 @@ router.get("/", TreatmentController.getAllTreatments);
  *       404:
  *         description: Traitement non trouvé
  */
-router.get("/:id", TreatmentController.getTreatmentById);
+router.get("/:id", authMiddleware, requireStaff, TreatmentController.getTreatmentById);
 
 /**
  * @swagger
@@ -69,7 +71,7 @@ router.get("/:id", TreatmentController.getTreatmentById);
  *       400:
  *         description: Données invalides
  */
-router.post("/", TreatmentController.createTreatment);
+router.post("/", authMiddleware, requireStaff, TreatmentController.createTreatment);
 
 /**
  * @swagger
@@ -100,7 +102,7 @@ router.post("/", TreatmentController.createTreatment);
  *       404:
  *         description: Traitement non trouvé
  */
-router.put("/:id", TreatmentController.updateTreatment);
+router.put("/:id", authMiddleware, requireStaff, TreatmentController.updateTreatment);
 
 /**
  * @swagger
@@ -117,9 +119,11 @@ router.put("/:id", TreatmentController.updateTreatment);
  *     responses:
  *       200:
  *         description: Traitement supprimé
+ *       403:
+ *         description: Droits insuffisants (rôle veterinaire ou assistant requis)
  *       404:
  *         description: Traitement non trouvé
  */
-router.delete("/:id", TreatmentController.deleteTreatment);
+router.delete("/:id", authMiddleware, requireStaff, TreatmentController.deleteTreatment);
 
 export default router;
