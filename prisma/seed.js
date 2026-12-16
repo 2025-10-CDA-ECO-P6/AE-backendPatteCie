@@ -6,10 +6,10 @@ const prisma = new PrismaClient();
 async function main() {
     console.log('🌱 Starting seed...');
 
-    await prisma.treatmentVisit.deleteMany();
-    await prisma.visit.deleteMany();
+    // Ordre : enfants d'abord (treatment -> visit -> animal -> user)
     await prisma.treatment.deleteMany();
-    await prisma.userAnimal.deleteMany();
+    await prisma.vaccine.deleteMany();
+    await prisma.visit.deleteMany();
     await prisma.animal.deleteMany();
     await prisma.user.deleteMany();
 
