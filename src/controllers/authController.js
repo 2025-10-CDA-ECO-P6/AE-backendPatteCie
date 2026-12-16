@@ -12,20 +12,21 @@ export const registerUser = async (req, res) => {
       first_name,
       email,
       password,
-      role,
       phone,
       address,
     } = req.body;
 
     // 1️⃣ Validation minimale
-    if (!name || !first_name || !email || !password || !role) {
+    // Le rôle n'est pas lu depuis la requête : une inscription publique crée toujours un client.
+    // Seul le personnel peut créer un autre rôle (POST /api/users).
+    if (!name || !first_name || !email || !password) {
       return res.status(400).json({
         message: "Champs obligatoires manquants",
       });
     }
 
     // Vérification email unique
-    const existingUser = await prisma.User.findUnique({
+    const existingUser = await prisma.user.findUnique({
       where: { email },
     });
 
@@ -39,13 +40,13 @@ export const registerUser = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // Création utilisateur
-    const user = await prisma.User.create({
+    const user = await prisma.user.create({
       data: {
         name,
         first_name,
         email,
         password: hashedPassword,
-        role,
+        role: "client",
         phone: phone ?? null,
         address: address ?? null,
       },
@@ -83,7 +84,7 @@ export const loginUser = async (req, res) => {
       return res.status(400).json({ message: "Email et mot de passe requis" });
     }
 
-    const user = await prisma.User.findUnique({
+    const user = await prisma.user.findUnique({
       where: { email }
     });
 
@@ -146,7 +147,7 @@ export const logoutUser = (req, res) => {
 // controllers/authController.js
 export const getMe = async (req, res) => {
   try {
-    const user = await prisma.User.findUnique({
+    const user = await prisma.user.findUnique({
       where: { user_id: req.user.user_id },
       select: {
         user_id: true,

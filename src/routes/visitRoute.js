@@ -1,6 +1,7 @@
 import express from "express";
 import { VisitController } from "../controllers/visitController.js";
 import { authMiddleware } from "../middleware/authMiddleware.js";
+import { requireStaff } from "../middleware/roleMiddleware.js";
 
 const router = express.Router();
 
@@ -21,7 +22,7 @@ const router = express.Router();
  *       200:
  *         description: Liste des visites
  */
-router.get("/", VisitController.getAllVisits);
+router.get("/", authMiddleware, requireStaff, VisitController.getAllVisits);
 
 /**
  * @swagger
@@ -41,7 +42,7 @@ router.get("/", VisitController.getAllVisits);
  *       404:
  *         description: Visite non trouvée
  */
-router.get("/:id", VisitController.getVisitById);
+router.get("/:id", authMiddleware, requireStaff, VisitController.getVisitById);
 
 /**
  * @swagger
@@ -74,7 +75,7 @@ router.get("/:id", VisitController.getVisitById);
  *       400:
  *         description: Données invalides
  */
-router.post("/", VisitController.createVisit);
+router.post("/", authMiddleware, requireStaff, VisitController.createVisit);
 
 /**
  * @swagger
@@ -106,7 +107,7 @@ router.post("/", VisitController.createVisit);
  *       404:
  *         description: Visite non trouvée
  */
-router.put("/:id", VisitController.updateVisit);
+router.put("/:id", authMiddleware, requireStaff, VisitController.updateVisit);
 
 /**
  * @swagger
@@ -123,9 +124,11 @@ router.put("/:id", VisitController.updateVisit);
  *     responses:
  *       200:
  *         description: Visite supprimée
+ *       403:
+ *         description: Droits insuffisants (rôle veterinaire ou assistant requis)
  *       404:
  *         description: Visite non trouvée
  */
-router.delete("/:id", VisitController.deleteVisit);
+router.delete("/:id", authMiddleware, requireStaff, VisitController.deleteVisit);
 
 export default router;
