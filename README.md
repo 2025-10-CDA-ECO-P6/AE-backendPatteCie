@@ -163,6 +163,7 @@ Toutes les routes sauf `/api/auth` exigent un token (cookie `token` ou header `A
 | POST | `/register` | Inscription d'un nouvel utilisateur | Non |
 | POST | `/login` | Connexion utilisateur | Non |
 | POST | `/logout` | Déconnexion utilisateur | Non |
+| GET | `/me` | Profil de l'utilisateur connecté | Connecté |
 
 ### Utilisateurs (`/api/users`)
 
