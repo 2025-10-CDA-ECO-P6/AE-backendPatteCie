@@ -72,78 +72,199 @@ insertData.txt inclut un exemple de donnée :
 - Un animal peut avoir plusieurs visites
 - Une visite peut avoir plusieurs traitements et vaccins
 
-## 📥 Installation
+## 📥 Installation et mise en route (de A à Z)
 
-### Prérequis
+Ce guide permet à un nouveau développeur de lancer le backend et le front, sur Windows (PowerShell). Les commandes s'exécutent depuis la racine du dossier concerné.
 
-- Node.js (v18 ou supérieur)
-- npm ou yarn
-- Compte Neon Database (ou PostgreSQL local)
+### 1. Prérequis
 
-### Étapes d'installation
+| Outil | Pour quoi | Remarque |
+|---|---|---|
+| Node.js 18+ | Backend et front | Testé avec Node 22 |
+| npm | Backend | Livré avec Node |
+| pnpm | Front | `npm install -g pnpm` |
+| Git | Récupérer le code | |
+| Base PostgreSQL | Données | Neon (recommandé) ou PostgreSQL local (Docker) |
 
-1. **Cloner le dépôt**
-```bash
+### 2. Récupérer le code
+
+```powershell
 git clone https://github.com/2025-10-CDA-ECO-P6/AE-backendPatteCie.git
 cd AE-backendPatteCie
+git switch main
 ```
 
-2. **Installer les dépendances**
-```bash
+Si les dernières corrections ne sont pas encore fusionnées dans `main`, utilisez la branche `fix/animal-chip-weight` à la place (`git switch fix/animal-chip-weight`).
+
+### 3. Installer les dépendances
+
+```powershell
 npm install
 ```
 
-3. **Configurer les variables d'environnement**
-```bash
-cp .env.example .env
+`npm audit` signale encore 7 vulnérabilités, expliquées dans la section « Points connus ».
+
+### 4. Créer le fichier `.env`
+
+Le fichier `.env` contient les secrets et n'est **jamais** committé (il est dans `.gitignore`).
+
+```powershell
+copy .env.example .env
 ```
 
-## ⚙️ Configuration
+Puis remplacez les valeurs :
 
-Créez un fichier `.env` à la racine du projet avec les variables suivantes :
+| Variable | Rôle | Exemple |
+|---|---|---|
+| `DATABASE_URL` | Connexion à la base PostgreSQL | voir étape 5 |
+| `JWT_SECRET` | Secret de signature des tokens (longue chaîne aléatoire) | `une_chaine_longue_et_aleatoire` |
+| `PORT` | Port du backend | `4000` |
+| `FRONTEND_URL` | Origine du front autorisée par CORS | `http://localhost:3000` |
 
-```env
-DATABASE_URL="postgresql://user:password@host:port/database?sslmode=require"
-JWT_SECRET="le_secret_jwt"
-PORT=4000
-FRONTEND_URL="http://localhost:3000"   # origine du front autorisée par CORS (en production : URL du site déployé)
-```
+**Important** : sans `FRONTEND_URL` (ou avec une mauvaise valeur), le navigateur bloque les appels du front (erreur CORS). Après toute modification de `.env`, redémarrez le backend.
 
-Un modèle est fourni dans `.env.example`.
+### 5. Préparer la base de données
 
-### Générer le client Prisma
+#### 5.1 Choisir la base
 
-```bash
+- **Neon (recommandé)** : créez un projet, copiez la chaîne de connexion (avec `sslmode=require`) dans `DATABASE_URL`.
+- **PostgreSQL local avec Docker** (Docker Desktop lancé) :
+  ```powershell
+  docker run --name patte-pg -e POSTGRES_PASSWORD=password -e POSTGRES_DB=patte -p 5432:5432 -d postgres:16
+  ```
+  Puis `DATABASE_URL="postgresql://postgres:password@localhost:5432/patte?sslmode=disable"`.
+
+#### 5.2 Créer ou mettre à jour le schéma
+
+Choisissez le cas qui correspond à votre base :
+
+**a) Base vide (nouvelle base)** : créez directement les tables.
+```powershell
 npx prisma generate
-```
-
-### Créer les tables de la base de données
-
-```bash
 npx prisma db push
 ```
 
-### Peupler la base de données (optionnel)
+**b) Base existante avec l'ancien schéma** (numéro de puce en `integer`, poids en `integer`) : ne lancez pas `db push` (il peut supprimer des données). Appliquez la migration, une seule fois, qui conserve les données :
+```powershell
+npx prisma db execute --file database/migration_animal_chip_weight.sql --schema prisma/schema.prisma
+npx prisma generate
+```
 
-```bash
+**c) Base existante avec les anciens rôles** (`OWNER` ou `user`) : appliquez la migration des rôles, qui les remplace par `client` (idempotente) :
+```powershell
+npx prisma db execute --file database/migration_roles.sql --schema prisma/schema.prisma
+```
+
+Pour vérifier que le schéma est à jour, `npx prisma db push` doit répondre « already in sync » sans rien proposer. Si Prisma propose une perte de données, **annulez** (`Ctrl+C`) et appliquez la migration SQL correspondante.
+
+#### 5.3 Données de test (développement uniquement)
+
+```powershell
 npm run seed
 ```
 
-## 🚀 Démarrage
+**Attention** : le seed **supprime** tous les utilisateurs, animaux, visites et traitements de la base ciblée. Ne le lancez jamais sur une base contenant des données réelles.
 
-### Mode développement (avec rechargement automatique)
+Comptes créés par le seed (mot de passe commun `password123`) :
 
-```bash
+| Email | Rôle | Accès au front |
+|---|---|---|
+| `alice.durand@pattec.ie` | `veterinaire` | oui |
+| `paul.bernard@pattec.ie` | `assistant` | oui |
+| `jean.dupont@mail.com` | `client` | non (refusé) |
+
+Le seed ne crée aucun animal : ajoutez-en via l'API ou via la base.
+
+### 6. Générer le client Prisma
+
+À faire après chaque installation et chaque changement du schéma :
+```powershell
+npx prisma generate
+```
+
+Si l'erreur `EPERM: operation not permitted, rename ... query_engine-windows.dll.node` apparaît, un processus Node garde le fichier ouvert (souvent un serveur déjà lancé). Arrêtez-le, puis relancez la commande :
+```powershell
+Get-Process node
+Stop-Process -Id <PID> -Force
+```
+
+### 7. Lancer le backend
+
+```powershell
 npm run dev
 ```
 
-### Mode production
+Le serveur démarre sur `http://localhost:4000` (rechargement automatique). Pour un lancement sans rechargement : `npm start`.
 
-```bash
+Vérifications :
+- Documentation interactive : `http://localhost:4000/api-docs`
+- Test de connexion :
+  ```powershell
+  Invoke-RestMethod -Uri http://localhost:4000/api/auth/login -Method Post -ContentType 'application/json' -Body '{"email":"alice.durand@pattec.ie","password":"password123"}' -SessionVariable s
+  Invoke-RestMethod -Uri http://localhost:4000/api/animals -WebSession $s
+  ```
+  (le premier appel doit répondre avec le profil, le second avec la liste des animaux)
+
+### 8. Lancer le front (dépôt `Amandine-PatteCie`)
+
+```powershell
+git clone https://github.com/amandinekemp/Amandine-PatteCie.git
+cd Amandine-PatteCie
+git switch feat/api-integration
+echo NEXT_PUBLIC_API_URL="http://localhost:4000/api" > .env.local
+pnpm install
+pnpm dev
+```
+
+- Le front tourne sur `http://localhost:3000` : c'est la valeur attendue par `FRONTEND_URL`.
+- Utilisez `pnpm`, pas `npm ci` : le `package-lock.json` du front est incomplet.
+- Ouvrez `http://localhost:3000/login`, puis connectez-vous avec un compte du personnel (voir tableau ci-dessus).
+
+### 9. Lancer les tests
+
+```powershell
+npm test
+```
+
+Les 53 tests s'exécutent sans base de données (Prisma est simulé).
+
+### 10. Rôles et accès
+
+| Rôle | Accès à l'API | Accès au front |
+|---|---|---|
+| `client` | son propre compte, ses animaux (`/api/animals/my`) | refusé |
+| `veterinaire` | toutes les routes métier | oui |
+| `assistant` | toutes les routes métier | oui |
+
+Le rôle est fixé par l'inscription publique (`client` uniquement). Un membre du personnel crée les autres comptes avec `POST /api/users`, ce qui demande déjà un compte du personnel. **Premier compte du personnel** sur une base réelle : utilisez le seed en local, ou un `INSERT` dans la table `User` avec un mot de passe haché avec `bcryptjs` (le champ `password` ne doit jamais contenir de mot de passe en clair).
+
+### 11. Dépannage
+
+| Symptôme | Cause | Solution |
+|---|---|---|
+| Erreur CORS dans le navigateur | `FRONTEND_URL` absent ou différent | Corriger `.env`, redémarrer le backend |
+| `Identifiants invalides` avec un compte connu | Le compte n'existe pas dans la base utilisée | Vérifier `DATABASE_URL`, lancer le seed en local |
+| `EPERM ... query_engine-windows.dll.node` | Un processus Node garde le fichier | Arrêter les processus Node, relancer `npx prisma generate` |
+| `Cannot find package 'bcrypt'` | Ancienne version du seed | Utiliser `bcryptjs` (corrigé dans `prisma/seed.js`) |
+| `integer value ... is out of range` | Ancien schéma (puce en `integer`) | Appliquer `database/migration_animal_chip_weight.sql` |
+| Liste vide après connexion | Aucun animal en base | Ajouter des animaux via l'API |
+| Filtre Chiens/Chats vide | Valeurs d'espèce non conformes | Les valeurs attendues sont `Chien` et `Chat` (dictionnaire de données) |
+| Avertissement `package.json#prisma is deprecated` | Configuration Prisma 6 | Sans incidence ; à traiter lors de la migration vers Prisma 7 |
+
+### 12. Points connus
+
+- **Vulnérabilités `npm audit`** : 7 restantes. Les failles de Prisma (`prisma`, `@prisma/config`, `effect`, `deepmerge-ts`) ne se corrigent qu'en passant à Prisma 7, un changement majeur ; elles concernent la CLI, pas l'API en exécution. Les failles `glob`, `minimatch` et `swagger-jsdoc` n'ont pas de correctif sans rupture. Ne lancez pas `npm audit fix --force` sans avoir testé la migration.
+- **Données de base** : le schéma de dictionnaire prévoit des entités `PROPRIETAIRE` et `VETERINAIRE` distinctes ; le projet utilise une seule table `User` avec un rôle.
+- **Numéro de puce** : texte de 20 chiffres au maximum, unique ; **poids** : décimal en kilogrammes.
+- **Commits** : convention Conventional Commits, en anglais (`feat(scope): ...`, `fix(scope): ...`).
+
+### Lancer le backend en production
+
+```powershell
 npm start
 ```
 
-Le serveur démarre sur `http://localhost:4000` par défaut.
+Le serveur démarre sur `http://localhost:4000` par défaut. Définissez `FRONTEND_URL` sur l'URL du site déployé et `DATABASE_URL` sur la base de production avant de le lancer.
 
 ### Tests et jobs
 
