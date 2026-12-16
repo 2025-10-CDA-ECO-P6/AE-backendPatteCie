@@ -1,84 +1,36 @@
-import { prisma } from "../prisma.js";
 import { CoreController } from "../core/coreController.js";
-import { NotFoundError, BadRequestError } from "../core/httpErrors.js";
-import bcrypt from "bcryptjs";
+import { BadRequestError } from "../core/httpErrors.js";
+import { UserService } from "../services/userService.js";
+
+const parseId = (raw) => {
+    const id = Number(raw);
+    if (!id) throw new BadRequestError("ID invalide");
+    return id;
+};
 
 export class UserController {
     static getAllUsers = CoreController.handle(async (req, res) => {
-        const users = await prisma.User.findMany({
-            select: {
-                user_id: true,
-                name: true,
-                first_name: true,
-                email: true,
-                role: true,
-                phone: true,
-                address: true,
-            },
-        });
+        const users = await UserService.listUsers();
         res.json(users);
     });
 
     static getUserById = CoreController.handle(async (req, res) => {
-        const id = Number(req.params.id);
-        if (!id) throw new BadRequestError("ID invalide");
-
-        const user = await prisma.user.findUnique({ where: { user_id: id } });
-        if (!user) throw new NotFoundError("Utilisateur introuvable");
-
-        const { password, ...safeUser } = user;
-        res.json(safeUser);
+        const user = await UserService.getUser(parseId(req.params.id));
+        res.json(user);
     });
 
     static createUser = CoreController.handle(async (req, res) => {
-        const { name, first_name, email, password, role, phone, address } = req.body;
-    
-        if (!name || !first_name || !email || !password || !role) {
-            throw new BadRequestError("Champs obligatoires manquants");
-        }
-    
-        const hashedPassword = await bcrypt.hash(password, 10);
-    
-        const user = await prisma.user.upsert({
-            where: { email },
-            update: {},
-            create: {
-                name,
-                first_name,
-                email,
-                password: hashedPassword,
-                role,
-                phone: phone ?? null,
-                address: address ?? null,
-            },
-        });
-
-        const { password: _, ...safeUser } = user;
-        res.status(201).json(safeUser);
+        const user = await UserService.createUser(req.body);
+        res.status(201).json(user);
     });
 
     static updateUser = CoreController.handle(async (req, res) => {
-        const id = Number(req.params.id);
-        if (!id) throw new BadRequestError("ID invalide");
-
-        if (req.body.password) {
-            req.body.password = await bcrypt.hash(req.body.password, 10);
-        }
-
-        const user = await prisma.user.update({
-            where: { user_id: id },
-            data: req.body,
-        });
-
-        const { password, ...safeUser } = user;
-        res.json(safeUser);
+        const user = await UserService.updateUser(parseId(req.params.id), req.body);
+        res.json(user);
     });
 
     static deleteUser = CoreController.handle(async (req, res) => {
-        const id = Number(req.params.id);
-        if (!id) throw new BadRequestError("ID invalide");
-
-        await prisma.user.delete({ where: { user_id: id } });
+        await UserService.deleteUser(parseId(req.params.id));
         res.json({ message: "Utilisateur supprimé" });
     });
 }
