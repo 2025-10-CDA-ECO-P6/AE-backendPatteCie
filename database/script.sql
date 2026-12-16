@@ -25,10 +25,10 @@ CREATE TABLE "Animal" (
     date_of_birth DATE NOT NULL,
     species VARCHAR(50) NOT NULL,
     race VARCHAR(50) NOT NULL,
-    weight_kg INTEGER NOT NULL,
+    weight_kg DOUBLE PRECISION NOT NULL,
     color VARCHAR(50) NOT NULL,
     sterilizes BOOLEAN NOT NULL,
-    chip_number INTEGER NOT NULL,
+    chip_number VARCHAR(20) NOT NULL UNIQUE,
     photo VARCHAR(255),
     owner_id INTEGER NOT NULL,
     CONSTRAINT fk_owner

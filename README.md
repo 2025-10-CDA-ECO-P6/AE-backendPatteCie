@@ -366,10 +366,10 @@ POST /api/animals
   "date_of_birth": "2020-05-15",
   "species": "Chien",
   "race": "Labrador",
-  "weight_kg": 30,
+  "weight_kg": 30.5,
   "color": "Marron",
   "sterilizes": false,
-  "chip_number": 123456789012345,
+  "chip_number": "123456789012345",
   "photo": "https://example.com/max.jpg",
   "owner_id": 1
 }

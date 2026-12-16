@@ -2,6 +2,24 @@ import { prisma } from "../prisma.js";
 import { CoreController } from "../core/coreController.js";
 import { NotFoundError, BadRequestError } from "../core/httpErrors.js";
 
+// Poids en kg, décimal positif (ex. 18.2)
+const parseWeight = (value) => {
+  const weight = Number(value);
+  if (!Number.isFinite(weight) || weight <= 0) {
+    throw new BadRequestError("Poids invalide");
+  }
+  return weight;
+};
+
+// Numéro de puce : chaîne de chiffres (jusqu'à 20), conservée en texte
+const parseChip = (value) => {
+  const chip = String(value).trim();
+  if (!/^\d{1,20}$/.test(chip)) {
+    throw new BadRequestError("Numéro de puce invalide");
+  }
+  return chip;
+};
+
 export class AnimalController {
   static getAllAnimals = CoreController.handle(async (req, res) => {
     const animals = await prisma.animal.findMany({
@@ -86,54 +104,6 @@ export class AnimalController {
   });
 
   static createAnimal = CoreController.handle(async (req, res) => {
-      const veterinarianId = req.user.user_id;
-      const {
-          name,
-          sex,
-          date_of_birth,
-          species,
-          race,
-          weight_kg,
-          color,
-          sterilizes,
-          chip_number,
-          photo,
-          owner_id,
-      } = req.body;
-
-      if (
-          !name ||
-          !sex ||
-          !date_of_birth ||
-          !species ||
-          !race ||
-          !weight_kg ||
-          !color ||
-          sterilizes === undefined ||
-          !chip_number
-      ) {
-          throw new BadRequestError("Champs obligatoires manquants");
-      }
-
-      const animal = await prisma.animal.create({
-          data: {
-              name,
-              sex,
-              date_of_birth: new Date(date_of_birth),
-              species,
-              race,
-              weight_kg,
-              color,
-              sterilizes,
-              chip_number,
-              photo: photo ?? null,
-          },
-      });
-
-      res.status(201).json(animal);
-  });
-
-  static createAnimal = CoreController.handle(async (req, res) => {
     const {
       name,
       sex,
@@ -179,10 +149,10 @@ export class AnimalController {
         date_of_birth: new Date(date_of_birth),
         species,
         race,
-        weight_kg,
+        weight_kg: parseWeight(weight_kg),
         color,
         sterilizes,
-        chip_number: parseInt(chip_number, 10),
+        chip_number: parseChip(chip_number),
         photo: photo ?? null,
         owner_id: ownerId,
       },
@@ -195,13 +165,21 @@ export class AnimalController {
     const id = Number(req.params.id);
     if (!id) throw new BadRequestError("ID invalide");
 
-    if (req.body.date_of_birth) {
-      req.body.date_of_birth = new Date(req.body.date_of_birth);
+    const data = { ...req.body };
+
+    if (data.date_of_birth) {
+      data.date_of_birth = new Date(data.date_of_birth);
+    }
+    if (data.weight_kg !== undefined) {
+      data.weight_kg = parseWeight(data.weight_kg);
+    }
+    if (data.chip_number !== undefined) {
+      data.chip_number = parseChip(data.chip_number);
     }
 
     const animal = await prisma.animal.update({
       where: { animal_id: id },
-      data: req.body,
+      data,
     });
 
     res.json(animal);
