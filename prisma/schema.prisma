@@ -29,10 +29,10 @@ model Animal {
   date_of_birth DateTime @db.Date
   species       String   @db.VarChar(50)
   race          String   @db.VarChar(50)
-  weight_kg     Int
+  weight_kg     Float
   color         String   @db.VarChar(50)
   sterilizes    Boolean
-  chip_number   Int
+  chip_number   String   @unique @db.VarChar(20)
   photo         String?  @db.VarChar(255)
 
   owner_id Int
