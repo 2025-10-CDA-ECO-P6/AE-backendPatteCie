@@ -106,7 +106,7 @@ Créez un fichier `.env` à la racine du projet avec les variables suivantes :
 DATABASE_URL="postgresql://user:password@host:port/database?sslmode=require"
 JWT_SECRET="le_secret_jwt"
 PORT=4000
-FRONTEND_URL="http://localhost:5173"   # origine autorisée par CORS (à adapter)
+FRONTEND_URL="http://localhost:3000"   # origine du front autorisée par CORS (en production : URL du site déployé)
 ```
 
 Un modèle est fourni dans `.env.example`.
