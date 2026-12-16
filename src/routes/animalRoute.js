@@ -1,6 +1,7 @@
 import express from "express";
 import { AnimalController } from "../controllers/animalController.js";
 import { authMiddleware } from "../middleware/authMiddleware.js";
+import { requireStaff } from "../middleware/roleMiddleware.js";
 
 const router = express.Router();
 
@@ -37,7 +38,7 @@ router.get("/my", authMiddleware, AnimalController.getMyAnimals);
  *       200:
  *         description: Liste de tous les animaux
  */
-router.get("/", AnimalController.getAllAnimals);
+router.get("/", authMiddleware, requireStaff, AnimalController.getAllAnimals);
 
 /**
  * @swagger
@@ -57,7 +58,7 @@ router.get("/", AnimalController.getAllAnimals);
  *       404:
  *         description: Animal non trouvé
  */
-router.get("/:id", AnimalController.getAnimalById);
+router.get("/:id", authMiddleware, requireStaff, AnimalController.getAnimalById);
 
 /**
  * @swagger
@@ -89,7 +90,7 @@ router.get("/:id", AnimalController.getAnimalById);
  *       401:
  *         description: Non authentifié
  */
-router.post("/", authMiddleware, AnimalController.createAnimal);
+router.post("/", authMiddleware, requireStaff, AnimalController.createAnimal);
 
 /**
  * @swagger
@@ -126,7 +127,7 @@ router.post("/", authMiddleware, AnimalController.createAnimal);
  *       404:
  *         description: Animal non trouvé
  */
-router.put("/:id", authMiddleware, AnimalController.updateAnimal);
+router.put("/:id", authMiddleware, requireStaff, AnimalController.updateAnimal);
 
 /**
  * @swagger
@@ -147,9 +148,11 @@ router.put("/:id", authMiddleware, AnimalController.updateAnimal);
  *         description: Animal supprimé
  *       401:
  *         description: Non authentifié
+ *       403:
+ *         description: Droits insuffisants (rôle veterinaire ou assistant requis)
  *       404:
  *         description: Animal non trouvé
  */
-router.delete("/:id", authMiddleware, AnimalController.deleteAnimal);
+router.delete("/:id", authMiddleware, requireStaff, AnimalController.deleteAnimal);
 
 export default router;
