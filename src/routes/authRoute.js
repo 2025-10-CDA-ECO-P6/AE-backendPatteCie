@@ -102,6 +102,23 @@ router.post("/login", loginUser);
  */
 router.post("/logout", logoutUser);
 
+/**
+ * @swagger
+ * /api/auth/me:
+ *   get:
+ *     summary: Profil de l'utilisateur connecté
+ *     description: Renvoie les informations de l'utilisateur identifié par le token (sans mot de passe).
+ *     tags: [Auth]
+ *     security:
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         description: Profil de l'utilisateur connecté
+ *       401:
+ *         description: Non authentifié
+ *       404:
+ *         description: Utilisateur introuvable
+ */
 router.get("/me", authMiddleware, getMe);
 
 export default router;
